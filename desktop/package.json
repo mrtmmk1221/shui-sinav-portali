@@ -1,0 +1,33 @@
+{
+  "name": "shui-akademi",
+  "productName": "SHUİ Akademi",
+  "version": "1.0.0",
+  "description": "SHUİ Akademi final hazırlık uygulaması",
+  "author": "mrtmmk1221",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-www": "node prepare-www.js",
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.mrtmmk.shuiakademi",
+    "productName": "SHUİ Akademi",
+    "files": ["main.js", "www/**/*"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "win": { "target": "nsis", "icon": "build/icon.ico", "artifactName": "SHUI-Akademi-Setup.${ext}" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SHUİ Akademi",
+      "language": "1055"
+    }
+  }
+}
