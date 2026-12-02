@@ -38,13 +38,33 @@ jobs:
         run: |
           sed -i "s/versionCode 1$/versionCode $((GITHUB_RUN_NUMBER + 100))/" android/app/build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
-          mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
+          cat >> android/app/build.gradle <<'GRADLE'
+
+android {
+    signingConfigs {
+        shui {
+            storeFile file("${rootDir}/../debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.shui }
+        release { signingConfig signingConfigs.shui }
+    }
+}
+GRADLE
       - name: APK derle
         working-directory: mobile/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../SHUI-Akademi.apk
+      - name: İmzayı doğrula (her sürüm aynı anahtarla imzalanmalı)
+        run: |
+          keytool -printcert -jarfile SHUI-Akademi.apk | tee cert.txt
+          grep -q "5A:36:28:5F:F0:CA:31:DF:FF:72:15:0B:4C:ED:4B:32:22:62:FA:FE:35:A4:B0:6C:51:E9:7A:8D:BE:01:5B:E9" cert.txt
       - uses: actions/upload-artifact@v4
         with:
           name: android
