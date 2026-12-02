@@ -456,6 +456,8 @@ function adopt(rem){S=Object.assign(blank(),rem);if(S.cfg){Object.assign(CFG,S.c
 // ===================== TEMA =====================
 const TK='shuiAkademi.theme';
 // Android uygulaması (Capacitor) içinde durum çubuğu ve geri tuşu
+const APPVER='';
+const ELEC=/Electron/i.test(navigator.userAgent);
 const CAP=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()?window.Capacitor:null;
 function nativeBar(t){try{const SB=CAP&&CAP.Plugins.StatusBar;if(!SB)return;SB.setOverlaysWebView({overlay:false});SB.setBackgroundColor({color:t==='dark'?'#111827':'#FFFFFF'});SB.setStyle({style:t==='dark'?'DARK':'LIGHT'})}catch(e){}}
 const mqDark=matchMedia('(prefers-color-scheme: dark)');
@@ -767,17 +769,37 @@ function settingsPage(){
   ${row('İlerlemeyi sıfırla','Çözülen sorular, yanlışlar, XP ve denemeler silinir','<button class="btn sm danger" id="sreset"><i data-lucide="rotate-ccw"></i>Sıfırla</button>')}
  </section>
  <section class="card glass set-sec"><h3><i data-lucide="info"></i>Hakkında</h3>
-  ${row('SHUİ Akademi',`${Q.length} soru · Havacılık Hukuku, MİY, Lojistik Yönetimi`,'<span class="tag" style="background:var(--panel2);color:var(--mute)">Sürüm 2.0</span>')}
+  ${row('SHUİ Akademi',`${Q.length} soru · Havacılık Hukuku, MİY, Lojistik Yönetimi`,`<span class="tag" style="background:var(--panel2);color:var(--mute)">${APPVER?'Sürüm '+APPVER:'Web sürümü'}</span>`)}
+  ${row('Güncelleme',(CAP||ELEC)?(UPD?`<b style="color:var(--green)">Yeni sürüm ${UPD.v} hazır</b>`:'Yeni sürüm olup olmadığını kontrol et'):'Web sürümü her açılışta kendini günceller; en yenisini hemen almak için yenile',`<button class="btn sm ${UPD?'pri':''}" id="supd"><i data-lucide="${UPD?'download':'refresh-cw'}"></i>${UPD?'Güncelle':((CAP||ELEC)?'Kontrol et':'Yenile')}</button>`)}
   ${CAP?'':row('Uygulamalar','Telefona ve bilgisayara kurulabilir sürümler',`<div class="row"><a class="btn sm" href="https://github.com/mrtmmk1221/shui-sinav-portali/releases/latest/download/SHUI-Akademi.apk" target="_blank" rel="noopener"><i data-lucide="smartphone"></i>Android</a><a class="btn sm" href="https://github.com/mrtmmk1221/shui-sinav-portali/releases/latest/download/SHUI-Akademi-Setup.exe" target="_blank" rel="noopener"><i data-lucide="laptop"></i>Windows</a></div>`,true)}
   ${row('Varsayılan ayarlar','Tüm ayarları ilk haline döndür','<button class="btn sm" id="sdef">Geri yükle</button>')}
  </section></div>`;
  icons(app);
  app.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const k=b.dataset.set;let v=b.dataset.v;if(typeof DEFCFG[k]==='number')v=+v;CFG[k]=v;applyCfg();saveCfg();settingsPage()});
  app.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;CFG[k]=!CFG[k];applyCfg();if(k==='persist'&&CFG.persist){saveCfg();save()}else saveCfg();if(k==='persist'&&!CFG.persist){try{localStorage.removeItem(LSK)}catch(e){}}settingsPage();toast(CFG[k]?'Açıldı':'Kapatıldı')});
- $('#sexp').onclick=transfer;$('#sreset').onclick=resetAsk;
+ $('#sexp').onclick=transfer;$('#sreset').onclick=resetAsk;$('#supd').onclick=()=>checkUpd(true);
  $('#sfc').onclick=()=>{S.fc={};save();toast('Bilgi kartları sıfırlandı')};
  $('#sdef').onclick=()=>{CFG=Object.assign({},DEFCFG);applyCfg();saveCfg();settingsPage();toast('Varsayılan ayarlar yüklendi')};
 }
+
+// ===================== GÜNCELLEME =====================
+let UPD=null;const REL='https://github.com/mrtmmk1221/shui-sinav-portali/releases/latest/download/';
+const vnum=v=>{const m=String(v||'').match(/(\d+)\.(\d+)/);return m?(+m[1])*10000+(+m[2]):0};
+async function checkUpd(manual){
+ if(!CAP&&!ELEC){if(!manual)return;toast('Yenileniyor…');try{const r=await navigator.serviceWorker?.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),400);return}
+ if(UPD&&manual){updModal();return}
+ const b=$('#supd');if(manual&&b){b.disabled=true;b.innerHTML='<i data-lucide="refresh-cw"></i>Kontrol ediliyor…';icons(b)}
+ try{const r=await fetch('https://api.github.com/repos/mrtmmk1221/shui-sinav-portali/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+  const m=String(j.tag_name||'').match(/(\d+)$/);const latest=m?'1.'+m[1]:'';
+  if(latest&&vnum(latest)>vnum(APPVER)){UPD={v:latest,notes:j.body||''};if(manual)updModal();else toast('Yeni sürüm '+latest+' hazır · Ayarlar’dan güncelle')}
+  else if(manual)toast('En güncel sürümü kullanıyorsun ('+(APPVER||latest)+')')}
+ catch(e){if(manual)toast('Kontrol edilemedi, internet bağlantını kontrol et')}
+ if(PAGE==='settings')settingsPage()}
+function updModal(){const url=REL+(CAP?'SHUI-Akademi.apk':'SHUI-Akademi-Setup.exe');
+ const m=modal(`<h3 style="display:flex;gap:8px;align-items:center"><i data-lucide="download"></i>Yeni sürüm ${UPD.v}</h3>
+ <p class="mute" style="margin:10px 0 14px">Şu anki sürüm: ${APPVER}. ${CAP?'İndirilen APK’yı aç ve “Güncelle”ye bas; ilerlemen silinmez.':'İndirilen kurulum dosyasını çalıştır; ilerlemen silinmez.'}</p>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="uno">Sonra</button><a class="btn pri" id="ugo" href="${url}" target="_blank" rel="noopener"><i data-lucide="download"></i>İndir</a></div>`);
+ m.querySelector('#uno').onclick=()=>m.remove();m.querySelector('#ugo').addEventListener('click',()=>setTimeout(()=>m.remove(),300))}
 
 // ===================== EFEKT =====================
 function confetti(x,y){const cols=['#34D399','#38BDF8','#818CF8','#FBBF24','#FB7185'],N=26,els=[];const fr=document.createDocumentFragment();
@@ -820,6 +842,7 @@ async function boot(){
    adopt(JSON.parse(v.state||'{}'));syncChip();if(!(PAGE==='quiz'&&QZ&&!QZ.done)&&!(EX&&EX.running)&&PAGE!=='cards')refreshView();else renderNav()},()=>{});
  }catch(e){}
 }
+if(APPVER)setTimeout(()=>checkUpd(false),4000);
 window.__dbg={get CFG(){return CFG},get QZ(){return QZ}};
 boot();
 try{const A=CAP&&CAP.Plugins.App;if(A)A.addListener('backButton',()=>{const m=document.querySelector('.modal');if(m){m.remove();return}if(PAGE!=='home'){go('home')}else A.exitApp()})}catch(e){}

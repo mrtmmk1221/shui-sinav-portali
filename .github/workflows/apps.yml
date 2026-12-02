@@ -27,6 +27,8 @@ jobs:
           java-version: 17
       - name: Web dosyalarını hazırla
         working-directory: mobile
+        env:
+          APPVER: 1.${{ github.run_number }}
         run: |
           npm ci --no-audit --no-fund
           node prepare-www.js
@@ -63,6 +65,8 @@ jobs:
           node-version: 20
       - name: Kurulum dosyasını derle
         working-directory: desktop
+        env:
+          APPVER: 1.${{ github.run_number }}
         shell: bash
         run: |
           npm ci --no-audit --no-fund
