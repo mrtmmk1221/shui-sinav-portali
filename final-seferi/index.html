@@ -328,6 +328,32 @@ body{font-size:calc(15px*var(--fz))}
 @media (max-width:620px){.bgs{grid-template-columns:repeat(3,1fr)}}
 .bgopt{border:2px solid var(--line);border-radius:14px;height:64px;font-size:12px;font-weight:700;display:flex;align-items:flex-end;padding:6px 8px;color:var(--ink2);background-color:var(--bg)}
 .bgopt.on{border-color:var(--sky)}
+/* ---- telefon düzenlemeleri ---- */
+.sidelbl{display:none}
+@media (max-width:760px){
+ #sides{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:var(--bg2);border:1px solid var(--line2);box-shadow:0 6px 20px rgba(15,23,42,.14)}
+ #sides .side{position:static;margin:0;width:42px;height:42px;opacity:1;border:0;box-shadow:none;background:transparent}
+ #sides .side svg{width:22px;height:22px}
+ #sides .side[disabled]{opacity:.25}
+ .sidelbl{display:block;min-width:64px;text-align:center;font-size:13.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+ main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:761px){.exnav.qnav button{display:none}.exnav.qnav b{min-width:0;font-size:13px}.qbar{margin-top:18px}}
+@media (max-width:760px){#sides{display:none!important}
+ .qbar{position:sticky;top:var(--hh,64px);z-index:20;margin:14px -4px 10px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--bg2);box-shadow:var(--shadow)}
+ .qwrap .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:0 16px 2px}
+ .qwrap .filters::-webkit-scrollbar{display:none}.qwrap .filters .fb{flex:none;white-space:nowrap}
+ .qwrap h2+p{font-size:13px}
+ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
+.exnav{display:inline-flex;align-items:center;gap:2px;font-size:15px;font-variant-numeric:tabular-nums}
+.exnav button{width:38px;height:38px;border-radius:12px;border:0;background:var(--panel2);color:var(--ink);display:grid;place-items:center}
+.exnav button svg{width:20px;height:20px}.exnav button[disabled]{opacity:.3}.exnav b{min-width:52px;text-align:center}
+@media (max-width:900px){.ex-dup{display:none!important}.exam-g aside{position:static!important}.exam-g aside .pal{margin-top:0}}
+/* ---- daha az göz yoran açık tema ---- */
+:root:not([data-theme="dark"]){--bg:#EEF1F5;--bg2:#FBFBFD;--panel:rgba(251,251,253,.94);--ink:#1E293B}
+:root:not([data-theme="dark"]) .btn.pri{box-shadow:0 3px 10px rgba(15,23,42,.12)}
+:root[data-bg="grad"]:not([data-theme="dark"]) body{background-image:radial-gradient(600px 400px at 100% 0,rgba(14,165,233,.05),transparent 70%)}
+.chip.sync span.lbl{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -338,8 +364,6 @@ body{font-size:calc(15px*var(--fz))}
     <nav class="nav" id="nav"></nav>
     <div class="sp"></div>
     <span class="chip sync" id="sync" title="İlerleme durumu"><i data-lucide="cloud-off"></i><span class="lbl">Bu cihazda</span></span>
-    <span class="chip xp" title="Puan"><i data-lucide="zap"></i><span id="xp">0</span></span>
-    <span class="chip streak" title="Kesintisiz doğru serisi"><i data-lucide="flame"></i><span id="streak">0</span></span>
     <button class="ib" id="theme" aria-label="Tema değiştir"><i data-lucide="sun"></i></button>
   </div>
   <nav class="mnav" id="mnav"></nav>
@@ -524,7 +548,7 @@ function home(){
   <div class="card glass stat"><div class="k"><i data-lucide="check-check"></i>Çözülen soru</div><div class="v"><span data-count="${st.solved}">${st.solved}</span><span class="mute" style="font-size:16px"> / ${st.tot}</span></div><div class="s">Bugün ${td} cevap</div></div>
   <div class="card glass stat"><div class="k"><i data-lucide="target"></i>Başarı oranı</div><div class="v">%<span data-count="${st.acc}">${st.acc}</span></div><div class="s">${st.k} doğru / ${st.n} cevap</div></div>
   <div class="card glass stat"><div class="k"><i data-lucide="circle-x"></i>Yanlışlarım</div><div class="v">${w}</div><div class="s">2 kez doğru yapınca silinir</div></div>
-  <div class="card glass stat"><div class="k"><i data-lucide="flame"></i>En iyi seri</div><div class="v"><span data-count="${S.best}">${S.best}</span></div><div class="s">Şu an ${S.streak} doğru üst üste</div></div>
+  <div class="card glass stat"><div class="k"><i data-lucide="flame"></i>En iyi seri</div><div class="v"><span data-count="${S.best}">${S.best}</span></div><div class="s">Şu an ${S.streak} doğru üst üste · ${S.xp||0} XP</div></div>
  </div>
  <div class="sec-h"><div><h2>Dersler</h2><p class="mute" style="margin:4px 0 0">Bir ders seç, kaldığın yerden devam et.</p></div></div>
  <div class="grid g3">${Object.keys(CN).map(c=>{const s=courseStat(c),p=Math.round(s.solved/s.tot*100);return `
@@ -586,12 +610,13 @@ function renderQuiz(dir){
  // kabuk (filtreler + ilerleme) bir kez çizilir; soru değişince sadece kart değişir
  if(!$('#qslot')||QZ.shell!==QZ){QZ.shell=QZ;
   app.innerHTML=`<div class="page qwrap">${quizHead()}
-  <div class="row" style="justify-content:space-between;margin-top:18px;font-size:13px;font-weight:700"><span class="mute">${MODES.find(m=>m[0]===QF.m)[1]}</span><span id="qcnt"></span></div>
-  <div class="prog" style="margin-top:8px"><i id="qprog" style="width:0"></i></div><div id="qslot"></div></div>`;
+  <div class="qbar"><div class="row" style="justify-content:space-between;font-size:13px;font-weight:700"><span class="mute">${MODES.find(m=>m[0]===QF.m)[1]}</span><span class="exnav qnav"><button id="qp2" aria-label="Önceki"><i data-lucide="chevron-left"></i></button><b id="qcnt"></b><button id="qn2" aria-label="Sonraki"><i data-lucide="chevron-right"></i></button></span></div>
+  <div class="prog" style="margin-top:8px"><i id="qprog" style="width:0"></i></div></div><div id="qslot"></div></div>`;
+  $('#qp2').onclick=()=>{clearAuto();quizPrev()};$('#qn2').onclick=quizNext;
   icons(app);bindQuizHead()}
  const q=QZ.set[QZ.i],n=QZ.set.length,a=QZ.ans[q.id];
  if(!q._ord)q._ord=shuffle(q.o.map((t,k)=>k));
- $('#qcnt').textContent=(QZ.i+1)+' / '+n;
+ $('#qcnt').textContent=(QZ.i+1)+' / '+n;$('#qp2').disabled=QZ.i===0;
  requestAnimationFrame(()=>{$('#qprog').style.width=Object.keys(QZ.ans).length/n*100+'%'});
  const slot=$('#qslot');
  slot.innerHTML=`<section class="card glass qcard ${dir===-1?'slot-back':'slot-in'} c-${q.c}">
@@ -605,7 +630,7 @@ function renderQuiz(dir){
  icons(slot);clearAuto();
  slot.querySelectorAll('.opt').forEach(b=>b.onclick=()=>quizAnswer(+b.dataset.k,b));
  $('#qprev').onclick=quizPrev;$('#qnext').onclick=quizNext;
- sides(QZ.i>0,true,quizPrev,quizNext,false);swipe(slot,quizNext,()=>{if(QZ.i>0)quizPrev()});
+ sides(QZ.i>0,true,quizPrev,quizNext,false,(QZ.i+1)+' / '+QZ.set.length);swipe(slot,quizNext,()=>{if(QZ.i>0)quizPrev()});
  $('#star').onclick=e=>{const b=e.currentTarget;if(S.star[q.id])delete S.star[q.id];else S.star[q.id]=1;save();b.classList.toggle('on');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')};
 }
 function fbHtml(q,a){const ok=a===q.a;return `<div class="fbx ${ok?'ok':'bad'}"><h4><i data-lucide="${ok?'circle-check':'circle-x'}"></i>${ok?'Doğru!':'Yanlış'}</h4><p>${ok?'':`Doğru cevap: <b>${esc(q.o[q.a])}</b>${q.e?'<br>':''}`}${esc(q.e||'')}</p></div>`}
@@ -618,8 +643,8 @@ function quizAnswer(k,btn){const q=QZ.set[QZ.i];if(QZ.ans[q.id]!==undefined)retu
 }
 function clearAuto(){if(QZ&&QZ.autoT){clearTimeout(QZ.autoT);QZ.autoT=null}}
 // yan oklar
-function sides(canPrev,canNext,onPrev,onNext,exam){removeSides();if(!CFG.arrows)return;const w=document.createElement('div');w.id='sides';if(exam)w.className='exam-side';
- w.innerHTML=`<button class="side l" aria-label="Önceki soru" ${canPrev?'':'disabled'}><i data-lucide="chevron-left"></i></button><button class="side r" aria-label="Sonraki soru" ${canNext?'':'disabled'}><i data-lucide="chevron-right"></i></button>`;
+function sides(canPrev,canNext,onPrev,onNext,exam,label){removeSides();if(!CFG.arrows)return;const w=document.createElement('div');w.id='sides';if(exam)w.className='exam-side';
+ w.innerHTML=`<button class="side l" aria-label="Önceki soru" ${canPrev?'':'disabled'}><i data-lucide="chevron-left"></i></button><span class="sidelbl">${label||''}</span><button class="side r" aria-label="Sonraki soru" ${canNext?'':'disabled'}><i data-lucide="chevron-right"></i></button>`;
  document.body.appendChild(w);icons(w);w.querySelector('.l').onclick=onPrev;w.querySelector('.r').onclick=onNext}
 function removeSides(){const w=$('#sides');if(w)w.remove()}
 // kaydırma (telefon)
@@ -654,7 +679,7 @@ function examStart(){const sc=EXS.find(s=>s[0]===exScope);let set=exScope==='ALL
  set=set.map(q=>({q,ord:shuffle(q.o.map((t,k)=>k))}));
  EX={fresh:true,scope:exScope,set,i:0,ans:{},flag:{},running:true,end:Date.now()+exMin(exScope)*60000,start:Date.now(),dur:exMin(exScope)*60};examRun()}
 function examRun(){const it=EX.set[EX.i],q=it.q,n=EX.set.length,a=EX.ans[EX.i],answered=Object.keys(EX.ans).length;
- app.innerHTML=`<div class="${EX.fresh?'page':''}"><div class="exbar"><i data-lucide="timer"></i><span class="timer" id="tm2">--:--</span><span class="mute" style="font-size:13px;font-weight:700;flex:1" id="exa2">${answered}/${n}</span><button class="btn pri sm" id="exend2">Bitir</button></div><div class="exam-g">
+ app.innerHTML=`<div class="${EX.fresh?'page':''}"><div class="exbar"><i data-lucide="timer"></i><span class="timer" id="tm2">--:--</span><span style="flex:1"></span><span class="exnav"><button id="exp2" aria-label="Önceki" ${EX.i>0?'':'disabled'}><i data-lucide="chevron-left"></i></button><b>${EX.i+1}/${n}</b><button id="exn2" aria-label="Sonraki" ${EX.i<n-1?'':'disabled'}><i data-lucide="chevron-right"></i></button></span><span style="flex:1"></span><button class="btn pri sm" id="exend2">Bitir</button></div><div class="exam-g">
  <section class="card glass slot-in c-${q.c}">
   <div class="row" style="justify-content:space-between"><div class="row" style="gap:6px"><span class="tag" style="background:var(--panel2);color:var(--ink)">Soru ${EX.i+1} / ${n}</span><span class="tag">${CS[q.c]}</span></div>
   <button class="btn sm ${EX.flag[EX.i]?'star on':''}" id="exf"><i data-lucide="flag"></i>${EX.flag[EX.i]?'İşaretli':'İşaretle'}</button></div>
@@ -663,17 +688,17 @@ function examRun(){const it=EX.set[EX.i],q=it.q,n=EX.set.length,a=EX.ans[EX.i],a
   <div class="qnav"><button class="btn" id="exp" ${EX.i===0?'disabled':''}><i data-lucide="arrow-left"></i>Önceki</button><button class="btn" id="exc" ${a===undefined?'disabled':''}><i data-lucide="eraser"></i>Temizle</button><button class="btn pri" id="exn">${EX.i===n-1?'Son soru':'Sonraki'}<i data-lucide="arrow-right"></i></button></div>
  </section>
  <aside class="card glass" style="position:sticky;top:90px">
-  <div class="row" style="justify-content:space-between"><span class="mute" style="font-size:12.5px;font-weight:700">Kalan süre</span><span class="timer" id="tm">--:--</span></div>
+  <div class="row ex-dup" style="justify-content:space-between"><span class="mute" style="font-size:12.5px;font-weight:700">Kalan süre</span><span class="timer" id="tm">--:--</span></div>
   <div class="row" style="justify-content:space-between;margin-top:10px;font-size:13px;font-weight:700"><span id="exa">${answered} cevaplandı</span><span class="mute" id="exb">${n-answered} boş</span></div>
   <div class="pal">${EX.set.map((x,j)=>`<button data-j="${j}" class="${EX.ans[j]!==undefined?'ans':''} ${j===EX.i?'cur':''} ${EX.flag[j]?'flag':''}">${j+1}</button>`).join('')}</div>
   <div class="legend"><span><i style="background:rgba(99,102,241,.4)"></i>Cevaplı</span><span><i style="background:var(--gold)"></i>İşaretli</span></div>
-  <button class="btn pri" id="exend" style="width:100%;margin-top:14px"><i data-lucide="flag-triangle-right"></i>Sınavı bitir</button>
+  <button class="btn pri ex-dup" id="exend" style="width:100%;margin-top:14px"><i data-lucide="flag-triangle-right"></i>Sınavı bitir</button>
  </aside></div></div>`;
  icons();
- document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{EX.ans[EX.i]=+b.dataset.k;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o===b));const pb=document.querySelector(`.pal button[data-j="${EX.i}"]`);if(pb)pb.classList.add('ans');const an=Object.keys(EX.ans).length;$('#exa').textContent=an+' cevaplandı';$('#exb').textContent=(EX.set.length-an)+' boş';$('#exa2').textContent=an+'/'+EX.set.length;$('#exc').disabled=false});
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{EX.ans[EX.i]=+b.dataset.k;document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o===b));const pb=document.querySelector(`.pal button[data-j="${EX.i}"]`);if(pb)pb.classList.add('ans');const an=Object.keys(EX.ans).length;$('#exa').textContent=an+' cevaplandı';$('#exb').textContent=(EX.set.length-an)+' boş';$('#exc').disabled=false});
  document.querySelectorAll('.pal button').forEach(b=>b.onclick=()=>{EX.i=+b.dataset.j;examRun()});
  const exPrev=()=>{if(EX.i>0){EX.i--;examRun()}},exNext=()=>{if(EX.i<n-1){EX.i++;examRun()}};
- $('#exp').onclick=exPrev;$('#exn').onclick=exNext;sides(EX.i>0,EX.i<n-1,exPrev,exNext,true);swipe(document.querySelector('.exam-g>section'),exNext,exPrev);
+ $('#exp').onclick=exPrev;$('#exn').onclick=exNext;$('#exp2').onclick=exPrev;$('#exn2').onclick=exNext;sides(EX.i>0,EX.i<n-1,exPrev,exNext,true,(EX.i+1)+' / '+n);swipe(document.querySelector('.exam-g>section'),exNext,exPrev);
  $('#exc').onclick=()=>{delete EX.ans[EX.i];examRun()};$('#exf').onclick=()=>{EX.flag[EX.i]=!EX.flag[EX.i];examRun()};
  $('#exend2').onclick=()=>$('#exend').click();$('#exend').onclick=()=>{const b=n-answered;const m=modal(`<h3>Sınav bitirilsin mi?</h3><p class="mute">${b?b+' boş sorun var. ':''}Bitirdikten sonra cevapları değiştiremezsin.</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sm" id="en">Devam et</button><button class="btn pri sm" id="ey">Bitir</button></div>`);m.querySelector('#en').onclick=()=>m.remove();m.querySelector('#ey').onclick=()=>{m.remove();examFinish()}};
  EX.fresh=false;if(!EXT)EXT=setInterval(examTick,1000);examTick()}
