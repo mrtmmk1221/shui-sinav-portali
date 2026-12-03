@@ -454,7 +454,7 @@ let CFG=Object.assign({},DEFCFG);try{Object.assign(CFG,JSON.parse(localStorage.g
 try{const t=localStorage.getItem('shuiAkademi.theme');if(t&&!localStorage.getItem(CFGK))CFG.theme=t}catch(e){}
 const reduced=()=>!CFG.anim;
 const LSK='shuiAkademi.v1', DEV=Math.random().toString(36).slice(2,10);
-const blank=()=>({v:1,at:0,xp:0,cfg:null,ans:{},wrong:{},star:{},fc:{},exams:[],streak:0,best:0,examDate:'2026-12-26',daily:{}});
+const blank=()=>({v:1,at:0,xp:0,cfg:null,seen:{},ans:{},wrong:{},star:{},fc:{},exams:[],streak:0,best:0,examDate:'2026-12-26',daily:{}});
 let Q=[],BY={},S=blank(),db=null,uid=null,ref=null,pushT=null,saving=false,dirty=false,synced=false;
 const copy=o=>JSON.parse(JSON.stringify(o));
 function loadLocal(){
@@ -590,11 +590,18 @@ const MODES=[['mix','Karışık'],['new','Çözülmemiş'],['hot','Çıkmış so
 function pool(c,m){let p=Q.filter(q=>c==='all'||q.c===c);
  if(m==='new')p=p.filter(q=>!S.ans[q.id]);if(m==='hot')p=p.filter(q=>q.x>0);if(m==='wrong')p=p.filter(q=>S.wrong[q.id]);if(m==='star')p=p.filter(q=>S.star[q.id]);
  return p}
-function pickSet(c,m){const p=pool(c,m);
- if(m==='mix'){// önce hiç görülmeyenler ve yanlışlar, sonra en az görülenler
-  return shuffle(p).sort((a,b)=>w(a)-w(b)).slice(0,CFG.round)}
- return shuffle(p).slice(0,CFG.round);
- function w(q){const s=S.ans[q.id];return (S.wrong[q.id]?0:s?2+Math.min(s.n,5):1)+Math.random()*1.5-(q.x?0.4:0)}}
+// Soru seçimi: hiç gösterilmeyenler önce, sonra en uzun zamandır görülmeyenler. Aynı sorular arka arkaya turlarda tekrar etmez.
+const seenAt=q=>(S.seen&&S.seen[q.id])||0;
+const byOldest=arr=>shuffle(arr).sort((a,b)=>seenAt(a)-seenAt(b));
+function pickSet(c,m){const p=pool(c,m),N=CFG.round;
+ if(m!=='mix')return shuffle(byOldest(p).slice(0,N));
+ // karışık: turun en fazla %30'u yanlışlarım (son 20 dakikada gösterilmemiş olanlar), gerisi yeni/eski sorular
+ const now=Date.now(),wr=byOldest(p.filter(q=>S.wrong[q.id]&&now-seenAt(q)>20*60000)).slice(0,Math.round(N*.3));
+ const ids=new Set(wr.map(q=>q.id));
+ const rest=byOldest(p.filter(q=>!ids.has(q.id)&&!(S.wrong[q.id]&&now-seenAt(q)<=20*60000))).slice(0,N-wr.length);
+ let set=wr.concat(rest);if(set.length<N)set=set.concat(byOldest(p.filter(q=>!set.includes(q))).slice(0,N-set.length));
+ return shuffle(set)}
+function markSeen(q){if(!S.seen)S.seen={};S.seen[q.id]=Date.now();clearTimeout(markSeen.t);markSeen.t=setTimeout(()=>{if(CFG.persist){try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}},800)}
 function quizPage(o={}){if(o.c)QF.c=o.c;if(o.m)QF.m=o.m;startQuiz()}
 function startQuiz(){clearAuto();const set=pickSet(QF.c,QF.m);set.forEach(q=>{q._ord=CFG.shuf?shuffle(q.o.map((t,k)=>k)):q.o.map((t,k)=>k)});QZ={set,i:0,ans:{},done:false};renderQuiz()}
 function quizHead(){return `<div class="row" style="justify-content:space-between"><div><h2>Test çöz</h2><p class="mute" style="margin:4px 0 0">${CFG.round} soruluk turlar${CFG.auto?` · cevaptan ${CFG.auto} sn sonra otomatik geçiş`:''}${CFG.persist?'; her cevap otomatik kaydedilir':'; ilerleme kaydedilmiyor'}.</p></div>
@@ -614,7 +621,7 @@ function renderQuiz(dir){
   <div class="prog" style="margin-top:8px"><i id="qprog" style="width:0"></i></div></div><div id="qslot"></div></div>`;
   $('#qp2').onclick=()=>{clearAuto();quizPrev()};$('#qn2').onclick=quizNext;
   icons(app);bindQuizHead()}
- const q=QZ.set[QZ.i],n=QZ.set.length,a=QZ.ans[q.id];
+ const q=QZ.set[QZ.i],n=QZ.set.length,a=QZ.ans[q.id];markSeen(q);
  if(!q._ord)q._ord=shuffle(q.o.map((t,k)=>k));
  $('#qcnt').textContent=(QZ.i+1)+' / '+n;$('#qp2').disabled=QZ.i===0;
  requestAnimationFrame(()=>{$('#qprog').style.width=Object.keys(QZ.ans).length/n*100+'%'});
@@ -674,11 +681,11 @@ function examPage(){if(EX&&EX.running)return examRun();EX=null;
  ${S.exams.length?`<div class="sec-h"><h3>Son denemeler</h3></div><div class="grid" style="gap:8px">${S.exams.slice(-6).reverse().map(e=>`<div class="rv row" style="justify-content:space-between;margin:0"><span><b>${e.scope==='ALL'?'Karma deneme':CN[e.scope]}</b> <span class="mute" style="font-size:13px">· ${new Date(e.at).toLocaleDateString('tr-TR')}</span></span><span><b>${e.score}</b> puan <span class="mute" style="font-size:13px">(${e.ok}D ${e.wrong}Y ${e.blank}B)</span></span></div>`).join('')}</div>`:''}
  </div>`;
  icons();document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{exScope=b.dataset.sc;examPage()});$('#exgo').onclick=examStart}
-function examPick(c,n){const p=Q.filter(q=>q.c===c);const hot=shuffle(p.filter(q=>q.x>0)),rest=shuffle(p.filter(q=>!q.x));const k=Math.min(hot.length,Math.round(n*.65));return shuffle(hot.slice(0,k).concat(rest.slice(0,n-k)))}
+function examPick(c,n){const p=Q.filter(q=>q.c===c);const hot=byOldest(p.filter(q=>q.x>0)),rest=byOldest(p.filter(q=>!q.x));const k=Math.min(hot.length,Math.round(n*.65));return shuffle(hot.slice(0,k).concat(rest.slice(0,n-k)))}
 function examStart(){const sc=EXS.find(s=>s[0]===exScope);let set=exScope==='ALL'?['HH','MIY','LOJ'].flatMap(c=>examPick(c,20)):examPick(exScope,sc[1]);
  set=set.map(q=>({q,ord:shuffle(q.o.map((t,k)=>k))}));
  EX={fresh:true,scope:exScope,set,i:0,ans:{},flag:{},running:true,end:Date.now()+exMin(exScope)*60000,start:Date.now(),dur:exMin(exScope)*60};examRun()}
-function examRun(){const it=EX.set[EX.i],q=it.q,n=EX.set.length,a=EX.ans[EX.i],answered=Object.keys(EX.ans).length;
+function examRun(){const it=EX.set[EX.i],q=it.q,n=EX.set.length,a=EX.ans[EX.i],answered=Object.keys(EX.ans).length;markSeen(q);
  app.innerHTML=`<div class="${EX.fresh?'page':''}"><div class="exbar"><i data-lucide="timer"></i><span class="timer" id="tm2">--:--</span><span style="flex:1"></span><span class="exnav"><button id="exp2" aria-label="Önceki" ${EX.i>0?'':'disabled'}><i data-lucide="chevron-left"></i></button><b>${EX.i+1}/${n}</b><button id="exn2" aria-label="Sonraki" ${EX.i<n-1?'':'disabled'}><i data-lucide="chevron-right"></i></button></span><span style="flex:1"></span><button class="btn pri sm" id="exend2">Bitir</button></div><div class="exam-g">
  <section class="card glass slot-in c-${q.c}">
   <div class="row" style="justify-content:space-between"><div class="row" style="gap:6px"><span class="tag" style="background:var(--panel2);color:var(--ink)">Soru ${EX.i+1} / ${n}</span><span class="tag">${CS[q.c]}</span></div>
@@ -868,7 +875,7 @@ async function boot(){
  }catch(e){}
 }
 if(APPVER)setTimeout(()=>checkUpd(false),4000);
-window.__dbg={get CFG(){return CFG},get QZ(){return QZ}};
+window.__dbg={get CFG(){return CFG},get QZ(){return QZ},pickSet,markSeen,get S(){return S}};
 boot();
 try{const A=CAP&&CAP.Plugins.App;if(A)A.addListener('backButton',()=>{const m=document.querySelector('.modal');if(m){m.remove();return}if(PAGE!=='home'){go('home')}else A.exitApp()})}catch(e){}
 if('serviceWorker' in navigator && !/claude/.test(location.hostname)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})})}
