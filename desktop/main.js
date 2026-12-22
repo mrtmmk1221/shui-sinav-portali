@@ -12,7 +12,7 @@ const WWW = path.join(__dirname, 'www');
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 380, minHeight: 600,
-    title: 'SHUİ Akademi', backgroundColor: '#0B1120', show: false,
+    title: 'SHUİ Akademi', backgroundColor: '#FFFFFF', show: false,
     icon: path.join(__dirname, 'www', 'icons', 'icon-512.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true }
