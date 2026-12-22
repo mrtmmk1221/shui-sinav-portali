@@ -76,7 +76,9 @@ header{position:sticky;top:0;z-index:30;border-width:0 0 1px;padding-top:env(saf
 .mnav::-webkit-scrollbar{display:none}
 .mnav .nl{flex:none}
 .bs{white-space:nowrap}
-@media (max-width:1400px) and (min-width:1001px){.bs,.chip.sync span.lbl{display:none}.nav .nl{padding:8px 8px;font-size:12.5px;gap:5px}}
+@media (min-width:1001px){.hin{max-width:1240px;justify-content:space-between}.bs,.chip.sync span.lbl{display:none}.brand{flex:none}.nav .nl{padding:8px 9px;gap:5px}}
+@media (max-width:1239px) and (min-width:1001px){.nav{gap:0}.nav .nl{padding:8px 6px;font-size:12px;gap:4px}.nav .nl svg{display:none}}
+@media (max-width:1000px) and (min-width:761px){.mnav{gap:4px}.mnav .nl{flex:1 0 auto;justify-content:center;padding:8px 6px;font-size:12px;gap:4px}.mnav .nl svg{display:none}}
 .nav{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav .nl{flex:none}
 @media (max-width:1000px){.nav{display:none}.mnav{display:flex}.mnav .nl{background:var(--panel2);border:1px solid var(--line)}.mnav .nl.on{background:var(--grad);border-color:transparent}}
 @media (max-width:560px){.bs,.chip.sync span.lbl{display:none}}
